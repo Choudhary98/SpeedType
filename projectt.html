@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeedType // Minimalist Typing Test</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #64748b;
+            --correct-color: #4ade80;
+            --incorrect-color: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Decorative background elements */
+        .blur-circle {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.15) 0%, rgba(0,0,0,0) 70%);
+            top: 10%;
+            left: 15%;
+            z-index: -1;
+        }
+        .blur-circle-2 {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, rgba(0,0,0,0) 70%);
+            bottom: 10%;
+            right: 15%;
+            z-index: -1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 30px;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #38bdf8, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 16px;
+            padding: 15px;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .text-display {
+            font-size: 1.35rem;
+            line-height: 1.6;
+            text-align: left;
+            margin-bottom: 25px;
+            letter-spacing: 0.5px;
+            user-select: none;
+            min-height: 120px;
+        }
+
+        /* Letter styling states */
+        .letter {
+            color: var(--text-muted);
+            border-bottom: 2px solid transparent;
+        }
+        .letter.correct {
+            color: var(--correct-color);
+        }
+        .letter.incorrect {
+            color: var(--incorrect-color);
+            background-color: rgba(248, 113, 113, 0.1);
+            border-radius: 4px;
+        }
+        .letter.current {
+            color: var(--text-main);
+            border-bottom-color: var(--accent-color);
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            50% { border-bottom-color: transparent; }
+        }
+
+        .input-field {
+            position: absolute;
+            opacity: 0;
+            z-index: -1;
+        }
+
+        .action-area {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .focus-notice {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 15px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="blur-circle"></div>
+    <div class="blur-circle-2"></div>
+
+    <div class="container" id="gameCard">
+        <h1>SpeedType</h1>
+        
+        <div class="stats-container">
+            <div class="stat-box">
+                <span class="stat-value" id="timer">60</span>
+                <span class="stat-label">Time (s)</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-value" id="wpm">0</span>
+                <span class="stat-label">WPM</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-value" id="accuracy">100%</span>
+                <span class="stat-label">Accuracy</span>
+            </div>
+        </div>
+
+        <!-- Hidden Input to catch mobile and desktop typing seamlessly -->
+        <input type="text" class="input-field" id="keyboardInput" autocomplete="off" autofocus>
+        
+        <div class="text-display" id="textDisplay"></div>
+
+        <div class="action-area">
+            <button class="btn" id="restartBtn">Restart Test</button>
+        </div>
+        
+        <div class="focus-notice" id="focusNotice">Click anywhere on the card to start typing</div>
+    </div>
+    <div class="container" id="gameCard">
+        <div style="margin-bottom: 30px;">
+            <h1 style="margin-bottom: 5px;">SpeedType</h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; letter-spacing: 0.5px;">
+                Presented by <span style="color: var(--accent-color); font-weight: 600;">ARPIT & TRUSHANT</span>
+            </p>
+        </div>
+
+    <script>
+        const quotes = [
+            "The standard modern layout of keys on a keyboard is a legacy of early mechanical typewriters.",
+            "Asynchronous programming in JavaScript allows complex operations to execute in the background cleanly.",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts in the end.",
+            "Beautiful design combined with highly performant code is the ultimate sweet spot of web development.",
+            "Consistent deliberate practice over a sustained duration unlocks skills you once thought impossible."
+        ];
+
+        let timeLimit = 60;
+        let timeLeft = timeLimit;
+        let timer = null;
+        let isPlaying = false;
+        let charIndex = 0;
+        let mistakes = 0;
+
+        const textDisplay = document.getElementById('textDisplay');
+        const inputField = document.getElementById('keyboardInput');
+        const timerEl = document.getElementById('timer');
+        const wpmEl = document.getElementById('wpm');
+        const accuracyEl = document.getElementById('accuracy');
+        const restartBtn = document.getElementById('restartBtn');
+        const gameCard = document.getElementById('gameCard');
+
+        function loadQuote() {
+            const randomIndex = Math.floor(Math.random() * quotes.length);
+            textDisplay.innerHTML = '';
+            
+            // Convert quote text into individual span characters for precise manipulation
+            quotes[randomIndex].split('').forEach(char => {
+                const span = document.createElement('span');
+                span.classList.add('letter');
+                span.innerText = char;
+                textDisplay.appendChild(span);
+            });
+            
+            textDisplay.querySelectorAll('.letter')[0].classList.add('current');
+        }
+
+        function initTyping() {
+            const characters = textDisplay.querySelectorAll('.letter');
+            let typedChar = inputField.value.split('')[charIndex];
+
+            if (charIndex < characters.length && timeLeft > 0) {
+                // Start timer on first keystroke
+                if (!isPlaying) {
+                    isPlaying = true;
+                    timer = setInterval(startTimer, 1000);
+                }
+
+                if (typedChar == null) { // Handle backspace
+                    if (charIndex > 0) {
+                        characters[charIndex].classList.remove('current');
+                        charIndex--;
+                        characters[charIndex].classList.remove('correct', 'incorrect');
+                        characters[charIndex].classList.add('current');
+                    }
+                } else {
+                    if (characters[charIndex].innerText === typedChar) {
+                        characters[charIndex].classList.add('correct');
+                    } else {
+                        mistakes++;
+                        characters[charIndex].classList.add('incorrect');
+                    }
+                    characters[charIndex].classList.remove('current');
+                    charIndex++;
+                    if(charIndex < characters.length) {
+                        characters[charIndex].classList.add('current');
+                    }
+                }
+
+                // Calculate Live Metrics
+                let liveWpm = Math.round((((charIndex - mistakes) / 5) / (timeLimit - timeLeft)) * 60);
+                liveWpm = liveWpm < 0 || !liveWpm || liveWpm === Infinity ? 0 : liveWpm;
+                wpmEl.innerText = liveWpm;
+
+                let liveAcc = Math.round(((charIndex - mistakes) / charIndex) * 100);
+                liveAcc = liveAcc < 0 || !liveAcc ? 100 : liveAcc;
+                accuracyEl.innerText = `${liveAcc}%`;
+            } else {
+                clearInterval(timer);
+                inputField.value = '';
+            }
+        }
+
+        function startTimer() {
+            if (timeLeft > 0) {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+            } else {
+                clearInterval(timer);
+                inputField.disabled = true;
+            }
+        }
+
+        function resetGame() {
+            loadQuote();
+            clearInterval(timer);
+            timeLeft = timeLimit;
+            charIndex = 0;
+            mistakes = 0;
+            isPlaying = false;
+            inputField.value = '';
+            inputField.disabled = false;
+            timerEl.innerText = timeLeft;
+            wpmEl.innerText = 0;
+            accuracyEl.innerText = "100%";
+            inputField.focus();
+        }
+
+        // Direct user focus dynamically to the hidden input box
+        gameCard.addEventListener('click', () => inputField.focus());
+        inputField.addEventListener('input', initTyping);
+        restartBtn.addEventListener('click', resetGame);
+
+        // Initialize on load
+        loadQuote();
+        window.addEventListener('load', () => inputField.focus());
+    </script>
+</body>
+</html>
